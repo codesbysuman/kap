@@ -60,8 +60,8 @@ export async function init(pdir, options = {}) {
                     name: "strategy",
                     message: "Merge Conflict Handle Strategy:",
                     type: "rawlist",
-                    choices: ["overwrite", "append", "skip", "rename", "ask"],
-                    default: "ask"
+                    choices: ["overwrite", "error", "skip", "rename", "backup"],
+                    default: "overwrite"
                 },
                 {
                     name: "repeat",
@@ -71,7 +71,7 @@ export async function init(pdir, options = {}) {
                 },
             ]);
 
-            const rule = { from, to, strategy };
+            const rule = { match: from, to, onConflict:strategy };
             pkg.rules.push(rule)
             if (!repeat) break;
         }

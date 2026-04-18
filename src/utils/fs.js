@@ -23,9 +23,9 @@ export async function exist(path) {
     }
 }
 
-export async function copy(){
+export async function copy(source, dest){
     try{
-        await cp(sourceMapsEnabled, dest, { recursive: true })
+        await cp(source, dest, { recursive: true })
     }catch(e){
         error(e)
     }
