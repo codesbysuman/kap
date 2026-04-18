@@ -80,6 +80,7 @@ export async function runKapCopyEngine({
     dryRun = false,
     root = process.cwd(),
     cwd = process.cwd(),
+    uninstall = false
 }) {
     let operations = plan;
 
@@ -99,7 +100,8 @@ export async function runKapCopyEngine({
     }
 
     for (const op of operations) {
-        await executeOperation(op);
+        await executeOperation({
+            ...op, uninstall});
     }
 
     success(`Copied ${operations.length} file(s)`);
@@ -156,7 +158,7 @@ async function fileExists(filePath) {
     }
 }
 
-async function executeOperation({ src, dest, action }) {
+async function executeOperation({ src, dest, action, uninstall }) {
     // Ensure destination directory exists
     await fs.mkdir(path.dirname(dest), { recursive: true });
 
@@ -169,6 +171,12 @@ async function executeOperation({ src, dest, action }) {
             throw new Error(`Conflict: ${dest} already exists`);
 
         case 'backup': {
+            if(uninstall){
+                const backupPath = dest + '.kap.backup';
+                await fs.rename(backupPath, dest);
+                blue(`Reverted Backed up ${backupPath} → ${dest}`);
+                break;
+            }
             const backupPath = dest + '.kap.backup';
             await fs.rename(dest, backupPath);
             blue(`Backed up ${dest} → ${backupPath}`);
@@ -183,6 +191,11 @@ async function executeOperation({ src, dest, action }) {
             throw new Error(`Unknown action: ${action}`);
     }
 
+    if(uninstall){
+        await fs.rm(dest);
+        success(`Removed ${dest}`);
+        return;
+    }
     await fs.copyFile(src, dest);
     success(`${src} → ${dest}`);
 }

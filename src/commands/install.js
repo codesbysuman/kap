@@ -2,7 +2,7 @@ import semver from "semver";
 import { fatal, success, warn } from "../utils/log.js";
 import { readJSON } from "../utils/fs.js";
 import { LOCAL_PACKAGE_REGISTRY, LOCAL_PACKAGE_REGISTRY_ENTRY, PACKAGE_JSON_FILE_NAME } from "../utils/constants.js";
-import { runKapCopyEngine } from "../core/copyEngine.js";
+import { runKapCopyEngine } from "../core/engine.js";
 import path from 'path';
 import { updateJSON } from "../utils/json.js";
 
@@ -39,7 +39,7 @@ export async function install(pkg, option) {
         if(!Object.hasOwn(pkgJson, "installed")) pkgJson.installed = {};
         pkgJson.installed = {
             ...pkgJson.installed,
-            [name]: version
+            [name]: comaptibleVersion
         }
         await updateJSON(path.join(process.cwd(), PACKAGE_JSON_FILE_NAME), pkgJson)
         success(`Succesfully Intsalled ${pkg}!`)
