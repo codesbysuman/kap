@@ -1,0 +1,1 @@
+export const PACKAGE_JSON_FILE_NAME = "kap.package.json";

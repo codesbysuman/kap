@@ -1,0 +1,16 @@
+{
+  "name": "kap",
+  "version": "1.0.0",
+  "rules": [
+    {
+      "from": "src",
+      "to": ".",
+      "strategy": "ask"
+    },
+    {
+      "from": "src",
+      "to": ".",
+      "strategy": "ask"
+    }
+  ]
+}

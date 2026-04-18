@@ -1,0 +1,11 @@
+node_modules/
+*.log
+
+dist/
+build/
+out/
+
+.env
+.env.*
+
+.vscode/

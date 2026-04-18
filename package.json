@@ -1,0 +1,17 @@
+{
+  "name": "kap",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./bin/kap.js",
+  "bin": {
+    "kap": "./bin/kap.js"
+  },
+  "dependencies": {
+    "chalk": "^5.6.2",
+    "commander": "^14.0.3",
+    "fs-extra": "^11.3.4",
+    "inquirer": "^13.4.1",
+    "micromatch": "^4.0.8",
+    "semver": "^7.7.4"
+  }
+}
