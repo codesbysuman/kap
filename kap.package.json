@@ -5,7 +5,10 @@
     {
       "from": "src",
       "to": ".",
-      "strategy": "ask"
+      "strategy": "overwrite"
     }
-  ]
+  ],
+  "installed": {
+    "kap": "^1.0.0"
+  }
 }

@@ -1,47 +1,48 @@
 // lib/copy-engine.js
 import fs from 'fs/promises';
 import path from 'path';
-import { glob } from 'fast-glob';
+import fg from 'fast-glob';
+import { info, success, warn } from '../utils/log.js';
 
 /**
-* @typedef {Object} Rule
-* @property {string} match       - glob pattern relative to `root`
-* @property {string} to          - destination path (resolved relative to cwd)
-* @property {'copy'} [strategy='copy']
-* @property {'overwrite'|'skip'|'error'|'backup'} [onConflict='overwrite']
-*/
+ * @typedef {Object} Rule
+ * @property {string} match
+ * @property {string} to
+ * @property {'copy'} [strategy='copy']
+ * @property {'overwrite'|'skip'|'error'|'backup'} [onConflict='overwrite']
+ */
 
 /**
-* @typedef {Object} CopyOperation
-* @property {string} src         - absolute source path
-* @property {string} dest        - absolute destination path
-* @property {boolean} exists     - whether dest already exists
-* @property {string} action      - 'copy' | 'skip' | 'overwrite' | 'backup' | 'error'
-*/
+ * @typedef {Object} CopyOperation
+ * @property {string} src
+ * @property {string} dest
+ * @property {boolean} exists
+ * @property {'copy'|'skip'|'overwrite'|'backup'|'error'} action
+ */
 
 /**
-* Plan copy operations.
-* @param {Object} options
-* @param {Rule[]} options.rules
-* @param {string} [options.root]    - root directory for glob matching (default: cwd)
-* @param {string} [options.cwd=process.cwd()] - working directory for destination resolution
-* @returns {Promise<{operations: CopyOperation[], conflicts: CopyOperation[], total: number}>}
-*/
-export async function planCopyOperations({ rules, root, cwd = process.cwd() }) {
-    const matchRoot = root ? path.resolve(cwd, root) : cwd;
+ * Plan copy operations (PURE: no filesystem writes)
+ */
+export async function planCopyOperations({ rules, root = process.cwd(), cwd = process.cwd() }) {
+    const matchRoot = root;
     const operations = [];
     const conflicts = [];
 
     for (const rule of rules) {
-        // Glob pattern is relative to matchRoot
-        const files = await glob(rule.match, {
+        const files = await fg(rule.match, {
             cwd: matchRoot,
             dot: true,
             absolute: true,
         });
 
-        // Guard: multiple sources → single file destination
-        const destIsFile = path.extname(rule.to) !== '' && !rule.to.endsWith(path.sep);
+        if (files.length === 0) {
+            warn(`No files matched pattern: ${rule.match}`);
+            continue;
+        }
+
+        const destIsFile =
+            path.extname(rule.to) !== '' && !rule.to.endsWith(path.sep);
+
         if (files.length > 1 && destIsFile) {
             throw new Error(
                 `Rule "${rule.match}" → "${rule.to}": multiple files matched but destination is a single file.`
@@ -49,7 +50,7 @@ export async function planCopyOperations({ rules, root, cwd = process.cwd() }) {
         }
 
         for (const src of files) {
-            const dest = resolveDestination(src, rule, matchRoot, cwd);
+            const dest = resolveDestination(src, rule);
             const exists = await fileExists(dest);
 
             const operation = {
@@ -60,6 +61,7 @@ export async function planCopyOperations({ rules, root, cwd = process.cwd() }) {
             };
 
             operations.push(operation);
+
             if (exists && operation.action !== 'skip') {
                 conflicts.push(operation);
             }
@@ -70,17 +72,17 @@ export async function planCopyOperations({ rules, root, cwd = process.cwd() }) {
 }
 
 /**
-* Execute copy operations.
-* @param {Object} options
-* @param {Rule[]} options.rules
-* @param {CopyOperation[]} [options.plan]  - precomputed plan (skips planning)
-* @param {boolean} [options.dryRun=false]
-* @param {string} [options.root]           - root for glob matching
-* @param {string} [options.cwd=process.cwd()]
-* @returns {Promise<CopyOperation[]>}
-*/
-export async function runKapCopyEngine({ rules, plan, dryRun = false, root, cwd = process.cwd() }) {
+ * Execute copy operations
+ */
+export async function runKapCopyEngine({
+    rules,
+    plan,
+    dryRun = false,
+    root = process.cwd(),
+    cwd = process.cwd(),
+}) {
     let operations = plan;
+
     if (!operations) {
         const planResult = await planCopyOperations({ rules, root, cwd });
         operations = planResult.operations;
@@ -90,9 +92,9 @@ export async function runKapCopyEngine({ rules, plan, dryRun = false, root, cwd 
         console.log('🧪 DRY RUN – no files will be changed.\n');
         for (const op of operations) {
             const status = op.exists ? `(${op.action})` : '(new)';
-            console.log(`   ${op.src} → ${op.dest} ${status}`);
+            info(`   ${op.src} → ${op.dest} ${status}`);
         }
-        console.log(`\n📋 Total: ${operations.length} file(s)`);
+        info(`\n📋 Total: ${operations.length} file(s)`);
         return operations;
     }
 
@@ -100,7 +102,7 @@ export async function runKapCopyEngine({ rules, plan, dryRun = false, root, cwd 
         await executeOperation(op);
     }
 
-    console.log(`✅ Copied ${operations.length} file(s)`);
+    success(`✅ Copied ${operations.length} file(s)`);
     return operations;
 }
 
@@ -108,31 +110,40 @@ export async function runKapCopyEngine({ rules, plan, dryRun = false, root, cwd 
 // Helpers
 // -----------------------------------------------------------------------------
 
-function resolveDestination(srcAbs, rule, matchRoot, cwd) {
-    // Compute path relative to the match root
-    const relativeToRoot = path.relative(matchRoot, srcAbs);
+function resolveDestination(srcAbs, rule) {
+    const destBase = path.resolve(process.cwd(), rule.to);
 
-    const destPath = path.resolve(cwd, rule.to);
-
-    // If destination looks like a file and not a directory
-    const destIsFile = path.extname(rule.to) !== '' && !rule.to.endsWith(path.sep);
+    const destIsFile =
+        path.extname(rule.to) !== '' && !rule.to.endsWith(path.sep);
 
     if (destIsFile) {
-        return destPath;
+        return destBase;
     }
 
-    // Directory mode: preserve structure relative to matchRoot
-    return path.join(destPath, relativeToRoot);
-}
+    // SPECIAL CASE: match is
+    //  "." → flatten structure
+    if (rule.to === '.' || rule.to === './') {
+        return path.join(destBase, path.basename(srcAbs));
+    }
 
+    // Default behavior: preserve structure relative to match root
+    const relativeToRoot = path.relative(process.cwd(), srcAbs);
+    return path.join(destBase, relativeToRoot);
+}
 function determineAction(rule, exists) {
     if (!exists) return 'copy';
+
     const onConflict = rule.onConflict || 'overwrite';
+
     switch (onConflict) {
-        case 'skip': return 'skip';
-        case 'error': return 'error';
-        case 'backup': return 'backup';
-        default: return 'overwrite';
+        case 'skip':
+            return 'skip';
+        case 'error':
+            return 'error';
+        case 'backup':
+            return 'backup';
+        default:
+            return 'overwrite';
     }
 }
 
@@ -146,6 +157,7 @@ async function fileExists(filePath) {
 }
 
 async function executeOperation({ src, dest, action }) {
+    // Ensure destination directory exists
     await fs.mkdir(path.dirname(dest), { recursive: true });
 
     switch (action) {

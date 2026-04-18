@@ -2,6 +2,7 @@ import { Command } from "commander";
 
 import { init } from "./commands/init.js";
 import { publish } from "./commands/publish.js";
+import { install } from "./commands/install.js";
 
 const program = new Command();
 
@@ -12,5 +13,8 @@ program.command('init [pdir]').action(init)
         .description('Initialise kap project. Use --package or -p to initialise or convert to a package from project')
 program.command('publish [tdir]').action(publish)
         .option('--local, -l')
+program.command('install [pkg]').action(install)
+        .option('--local, -l')
+        .option('--dry-run, -d')
 
 program.parse();
