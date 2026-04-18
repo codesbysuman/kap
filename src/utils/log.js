@@ -14,6 +14,7 @@ const colors = {
 };
 
 function format(label, color, msg) {
+    if (!label.length) return `${colors.bold}${color}${msg}${colors.reset}`
     return `${colors.bold}${color}${label} ${msg}${colors.reset}`;
 }
 
@@ -22,10 +23,19 @@ export function success(msg) {
     console.log(format('✔', colors.green, msg));
 }
 
+export function green(msg) {
+    console.log(format('', colors.green, msg));
+}
+
 // ℹ️ info
 export function info(msg) {
     console.log(format('ℹ', colors.blue, msg));
 }
+
+export function blue(msg) {
+    console.log(format('', colors.blue, msg));
+}
+
 
 // ⚠️ warning
 export function warn(msg) {

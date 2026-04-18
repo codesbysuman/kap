@@ -2,7 +2,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import fg from 'fast-glob';
-import { info, success, warn } from '../utils/log.js';
+import { blue, green, info, success, warn } from '../utils/log.js';
 
 /**
  * @typedef {Object} Rule
@@ -89,12 +89,12 @@ export async function runKapCopyEngine({
     }
 
     if (dryRun) {
-        console.log('🧪 DRY RUN – no files will be changed.\n');
+        green('🧪 DRY RUN – no files will be changed.\n');
         for (const op of operations) {
             const status = op.exists ? `(${op.action})` : '(new)';
             info(`   ${op.src} → ${op.dest} ${status}`);
         }
-        info(`\n📋 Total: ${operations.length} file(s)`);
+        blue(`\n📋 Total: ${operations.length} file(s)`);
         return operations;
     }
 
@@ -102,7 +102,7 @@ export async function runKapCopyEngine({
         await executeOperation(op);
     }
 
-    success(`✅ Copied ${operations.length} file(s)`);
+    success(`Copied ${operations.length} file(s)`);
     return operations;
 }
 
@@ -171,7 +171,7 @@ async function executeOperation({ src, dest, action }) {
         case 'backup': {
             const backupPath = dest + '.kap.backup';
             await fs.rename(dest, backupPath);
-            console.log(`💾 Backed up ${dest} → ${backupPath}`);
+            blue(`Backed up ${dest} → ${backupPath}`);
             break;
         }
 
@@ -184,5 +184,5 @@ async function executeOperation({ src, dest, action }) {
     }
 
     await fs.copyFile(src, dest);
-    console.log(`✔  ${src} → ${dest}`);
+    success(`${src} → ${dest}`);
 }

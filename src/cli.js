@@ -3,6 +3,8 @@ import { Command } from "commander";
 import { init } from "./commands/init.js";
 import { publish } from "./commands/publish.js";
 import { install } from "./commands/install.js";
+import { uninstall } from "./commands/uninstall.js";
+import { list } from "./commands/list.js";
 
 const program = new Command();
 
@@ -16,5 +18,7 @@ program.command('publish [tdir]').action(publish)
 program.command('install [pkg]').action(install)
         .option('--local, -l')
         .option('--dry-run, -d')
+program.command('uninstall [pkg]').action(uninstall)
+program.command('list').action(list)
 
 program.parse();
