@@ -6,10 +6,6 @@ import { PACKAGE_JSON_FILE_NAME } from "../utils/constants.js";
 import inquirer from "inquirer";
 import { fatal, info, success, warn } from "../utils/log.js";
 
-function hasRule(packageJson) {
-    return Object.hasOwn(packageJson, "rules")
-}
-
 export async function init(pdir, options = {}) {
     const { package: isPackageInit } = options;
     const projectDir = toAbsolutePath(pdir);

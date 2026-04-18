@@ -1,6 +1,5 @@
 import { error, fatal } from "./log.js";
-import { mkdir, access, readFile } from "fs/promises";
-
+import { mkdir, access, readFile, cp } from "fs/promises";
 export async function ensureDir(dir) {
     await mkdir(dir, { recursive: true })
 }
@@ -21,5 +20,13 @@ export async function exist(path) {
         return true;
     }catch(e){
         return false;
+    }
+}
+
+export async function copy(){
+    try{
+        await cp(sourceMapsEnabled, dest, { recursive: true })
+    }catch(e){
+        error(e)
     }
 }

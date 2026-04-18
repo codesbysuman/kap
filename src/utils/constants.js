@@ -1,1 +1,6 @@
+import { homedir } from "os";
+import path from 'path';
+
 export const PACKAGE_JSON_FILE_NAME = "kap.package.json";
+export const LOCAL_PACKAGE_REGISTRY = path.resolve(homedir(),".kap/local-packages")
+export const LOCAL_PACKAGE_REGISTRY_ENTRY = path.join(LOCAL_PACKAGE_REGISTRY, "kap.registry.json");

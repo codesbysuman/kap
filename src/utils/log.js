@@ -49,3 +49,7 @@ export function fatal(msg, options = {}) {
 
     process.exit(code);
 }
+
+export function pretty(msg){
+    return JSON.stringify(msg, null, 2);
+}
