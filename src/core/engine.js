@@ -3,6 +3,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import fg from 'fast-glob';
 import { blue, green, info, success, warn } from '../utils/log.js';
+import { LOCAL_PACKAGE_REGISTRY } from '../utils/constants.js';
 
 /**
  * @typedef {Object} Rule
@@ -23,17 +24,20 @@ import { blue, green, info, success, warn } from '../utils/log.js';
 /**
  * Plan copy operations (PURE: no filesystem writes)
  */
-export async function planCopyOperations({ rules, root = process.cwd(), cwd = process.cwd() }) {
+export async function planCopyOperations({ rules, root = process.cwd(), cwd = process.cwd(), pkg = {} }) {
     const matchRoot = root;
     const operations = [];
     const conflicts = [];
 
     for (const rule of rules) {
+        const baseM = getBase(rule.match);
         const files = await fg(rule.match, {
             cwd: matchRoot,
             dot: true,
             absolute: true,
         });
+        console.log(files);
+        
 
         if (files.length === 0) {
             warn(`No files matched pattern: ${rule.match}`);
@@ -50,9 +54,10 @@ export async function planCopyOperations({ rules, root = process.cwd(), cwd = pr
         }
 
         for (const src of files) {
-            const dest = resolveDestination(src, rule);
+            const base = path.join(LOCAL_PACKAGE_REGISTRY, pkg.name, pkg.version, baseM);
+            const dest = path.join(process.cwd(), rule.to, path.relative(base, src))
             const exists = await fileExists(dest);
-
+            
             const operation = {
                 src,
                 dest,
@@ -80,12 +85,13 @@ export async function runKapCopyEngine({
     dryRun = false,
     root = process.cwd(),
     cwd = process.cwd(),
-    uninstall = false
+    uninstall = false,
+    pkg
 }) {
     let operations = plan;
 
     if (!operations) {
-        const planResult = await planCopyOperations({ rules, root, cwd });
+        const planResult = await planCopyOperations({ rules, root, cwd, pkg });
         operations = planResult.operations;
     }
 
@@ -111,6 +117,20 @@ export async function runKapCopyEngine({
 // -----------------------------------------------------------------------------
 // Helpers
 // -----------------------------------------------------------------------------
+
+
+function getBase(pattern){
+    const parts = pattern.split(/[\\/]/);
+    const baseParts = [];
+    for(const part of parts){
+        if (part.includes('*') || part.includes("?") || part.includes("(")) break;
+        baseParts.push(part);
+    }
+
+    return baseParts.join(path.sep)
+
+}
+
 
 function resolveDestination(srcAbs, rule) {
     const destBase = path.resolve(process.cwd(), rule.to);

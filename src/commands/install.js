@@ -33,7 +33,7 @@ export async function install(pkg, option) {
 
         if(!sourcePkgJson.rules) throw new Error("Package missing rules!");
 
-        runKapCopyEngine({ rules: sourcePkgJson.rules, root: sourceDir, dryRun });
+        runKapCopyEngine({ rules: sourcePkgJson.rules, root: sourceDir, dryRun, pkg: {name, version} });
         if(dryRun) return;
         const pkgJson = await readJSON(path.join(process.cwd(), PACKAGE_JSON_FILE_NAME));
         if(!Object.hasOwn(pkgJson, "installed")) pkgJson.installed = {};
