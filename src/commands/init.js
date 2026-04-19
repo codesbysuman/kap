@@ -4,7 +4,7 @@ import { ensureDir, exist, readJSON } from "../utils/fs.js";
 import { updateJSON, writeJSON } from "../utils/json.js";
 import { PACKAGE_JSON_FILE_NAME } from "../utils/constants.js";
 import inquirer from "inquirer";
-import { fatal, info, success, warn } from "../utils/log.js";
+import { fatal, info, pretty, success, warn } from "../utils/log.js";
 
 export async function init(pdir, options = {}) {
     const { package: isPackageInit } = options;
@@ -71,7 +71,9 @@ export async function init(pdir, options = {}) {
                 },
             ]);
 
-            const rule = { match: from, to, onConflict:strategy };
+            let patterns = from.split(',').map(p => p.trim());
+            
+            const rule = { match: patterns, to, onConflict: strategy };
             pkg.rules.push(rule)
             if (!repeat) break;
         }

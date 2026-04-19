@@ -4,6 +4,7 @@ import path from 'path';
 import fg from 'fast-glob';
 import { blue, green, info, success, warn } from '../utils/log.js';
 import { LOCAL_PACKAGE_REGISTRY } from '../utils/constants.js';
+import { writeChanges } from '../utils/changes.js';
 
 /**
  * @typedef {Object} Rule
@@ -104,7 +105,7 @@ export async function runKapCopyEngine({
 
     for (const op of operations) {
         await executeOperation({
-            ...op, uninstall});
+            ...op, uninstall, pkg});
     }
 
     success(`Copied ${operations.length} file(s)`);
@@ -117,6 +118,15 @@ export async function runKapCopyEngine({
 
 
 function getBase(pattern){
+    if(Array.isArray(pattern)){
+        for(let i = 0; i < pattern.length; i++){
+            if(!pattern[i].includes('!')){
+                return getBase(pattern[i])
+            }
+        }
+        return "";
+    }
+
     const parts = pattern.split(/[\\/]/);
     const baseParts = [];
     for(const part of parts){
@@ -154,7 +164,7 @@ async function fileExists(filePath) {
     }
 }
 
-async function executeOperation({ src, dest, action, uninstall }) {
+async function executeOperation({ src, dest, action, uninstall, pkg }) {
     // Ensure destination directory exists
     await fs.mkdir(path.dirname(dest), { recursive: true });
 
@@ -175,6 +185,12 @@ async function executeOperation({ src, dest, action, uninstall }) {
             }
             const backupPath = dest + '.kap.backup';
             await fs.rename(dest, backupPath);
+            await writeChanges({
+                renamed: {
+                    old: dest, new: backupPath
+                },
+                pkg
+            })
             blue(`Backed up ${dest} → ${backupPath}`);
             break;
         }
@@ -193,5 +209,9 @@ async function executeOperation({ src, dest, action, uninstall }) {
         return;
     }
     await fs.copyFile(src, dest);
+    await writeChanges({
+        added: dest,
+        pkg
+    })
     success(`${src} → ${dest}`);
 }

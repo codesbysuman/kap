@@ -1,8 +1,8 @@
-import { runKapCopyEngine } from "../core/engine.js";
-import { LOCAL_PACKAGE_REGISTRY, PACKAGE_JSON_FILE_NAME } from "../utils/constants.js";
+import { rename, unlink } from "fs/promises";
+import { CHANGES_FILE_NAME, LOCAL_PACKAGE_REGISTRY, PACKAGE_JSON_FILE_NAME } from "../utils/constants.js";
 import { readJSON } from "../utils/fs.js";
-import { updateJSON } from "../utils/json.js";
-import { fatal, info, success, warn } from "../utils/log.js";
+import { writeJSON } from "../utils/json.js";
+import { error, fatal, info, success, warn } from "../utils/log.js";
 import path from 'path';
 export async function uninstall(pkg) {
     warn('not implemented yet');
@@ -17,18 +17,25 @@ export async function uninstall(pkg) {
         if (!pkgJson.installed) return info('No packages installed yet.');
 
         if (!pkgJson.installed[name]) return info(`${pkg} is not installed yet.`);
+        const changes = await readJSON(CHANGES_FILE_NAME);
+        if(!changes) return fatal(`Uninstallation unsuccessful as no ${CHANGES_FILE_NAME} found.`);
+        if (!changes?.[pkg]) return fatal(`Uninstallation unsuccessful as no instruction found for ${pkg}.`);
 
-        const sourceDir = path.join(LOCAL_PACKAGE_REGISTRY, name, pkgJson.installed[name]);
-        const sourcePkgJson = await readJSON(path.join(sourceDir, PACKAGE_JSON_FILE_NAME));
-
-        if (!sourcePkgJson.rules) throw new Error("Package missing rules!");
-
-        runKapCopyEngine({ rules: sourcePkgJson.rules, root: sourceDir, dryRun,uninstall: true });
-        if (dryRun) return;
+        const instruction = changes[pkg];
+        if (Array.isArray(instruction.added)){
+            
+           for(const file of instruction.added){
+            await unlink(file)
+           }
+        }
+        //instruction.deleted.forEach(async f => await rm(f));
+        if(Array.isArray(instruction.renamed)) await instruction.renamed.forEach(async obj => await rename(obj.new, obj.old));
 
         if (!Object.hasOwn(pkgJson, "installed")) pkgJson.installed = {};
         delete pkgJson.installed[name]
-        await updateJSON(path.join(process.cwd(), PACKAGE_JSON_FILE_NAME), pkgJson);
+        await writeJSON(path.join(process.cwd(), PACKAGE_JSON_FILE_NAME), pkgJson);
+        delete changes[pkg];
+        await writeJSON(CHANGES_FILE_NAME, changes)
         success(`${pkg} uninstalled!`)
     } catch (e) {
         fatal(e)

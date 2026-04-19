@@ -4,7 +4,7 @@ import { readJSON } from "../utils/fs.js";
 import { LOCAL_PACKAGE_REGISTRY, LOCAL_PACKAGE_REGISTRY_ENTRY, PACKAGE_JSON_FILE_NAME } from "../utils/constants.js";
 import { runKapCopyEngine } from "../core/engine.js";
 import path from 'path';
-import { updateJSON } from "../utils/json.js";
+import { updateJSON, writeJSON } from "../utils/json.js";
 
 export async function install(pkg, option) {
     const { local, dryRun } = option;
@@ -41,7 +41,8 @@ export async function install(pkg, option) {
             ...pkgJson.installed,
             [name]: comaptibleVersion
         }
-        await updateJSON(path.join(process.cwd(), PACKAGE_JSON_FILE_NAME), pkgJson)
+
+        await writeJSON(path.join(process.cwd(), PACKAGE_JSON_FILE_NAME), pkgJson);
         success(`Succesfully Intsalled ${pkg}!`)
     } catch (e) {
         fatal(e)
