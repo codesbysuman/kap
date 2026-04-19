@@ -24,7 +24,7 @@ import { LOCAL_PACKAGE_REGISTRY } from '../utils/constants.js';
 /**
  * Plan copy operations (PURE: no filesystem writes)
  */
-export async function planCopyOperations({ rules, root = process.cwd(), cwd = process.cwd(), pkg = {} }) {
+export async function planCopyOperations({ rules, root = process.cwd(), pkg = {} }) {
     const matchRoot = root;
     const operations = [];
     const conflicts = [];
@@ -84,14 +84,13 @@ export async function runKapCopyEngine({
     plan,
     dryRun = false,
     root = process.cwd(),
-    cwd = process.cwd(),
     uninstall = false,
     pkg
 }) {
     let operations = plan;
 
     if (!operations) {
-        const planResult = await planCopyOperations({ rules, root, cwd, pkg });
+        const planResult = await planCopyOperations({ rules, root, pkg });
         operations = planResult.operations;
     }
 
@@ -131,27 +130,6 @@ function getBase(pattern){
 
 }
 
-
-function resolveDestination(srcAbs, rule) {
-    const destBase = path.resolve(process.cwd(), rule.to);
-
-    const destIsFile =
-        path.extname(rule.to) !== '' && !rule.to.endsWith(path.sep);
-
-    if (destIsFile) {
-        return destBase;
-    }
-
-    // SPECIAL CASE: match is
-    //  "." → flatten structure
-    if (rule.to === '.' || rule.to === './') {
-        return path.join(destBase, path.basename(srcAbs));
-    }
-
-    // Default behavior: preserve structure relative to match root
-    const relativeToRoot = path.relative(process.cwd(), srcAbs);
-    return path.join(destBase, relativeToRoot);
-}
 function determineAction(rule, exists) {
     if (!exists) return 'copy';
 

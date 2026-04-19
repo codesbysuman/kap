@@ -48,12 +48,12 @@ export async function init(pdir, options = {}) {
             const { from, to, strategy, repeat } = await inquirer.prompt([
                 {
                     name: "from",
-                    message: "From:",
-                    default: "src"
+                    message: "Match pattern:",
+                    default: "src/**"
                 },
                 {
                     name: "to",
-                    message: "To:",
+                    message: "Destination:",
                     default: "." //relative to cwd when installing
                 },
                 {
