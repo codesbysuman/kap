@@ -1,32 +1,25 @@
 import path from "path";
-import { toAbsolutePath } from "../utils/paths.js";
-import { ensureDir, exist, readJSON } from "../utils/fs.js";
-import { updateJSON, writeJSON } from "../utils/json.js";
-import { PACKAGE_JSON_FILE_NAME } from "../utils/constants.js";
 import inquirer from "inquirer";
-import { fatal, info, pretty, success, warn } from "../utils/log.js";
+import { ensureDir } from "../utils/fs.js";
+import { blue, success, warn } from "../utils/log.js";
+import { kapType, updatePackageJSON } from "../utils/package-json.js";
+import { absToCwd } from "../utils/paths.js";
+import { deepMerge } from "../utils/deep-merge.js";
 
-export async function init(pdir, options = {}) {
-    const { package: isPackageInit } = options;
-    const projectDir = toAbsolutePath(pdir);
+export async function init(pdir = '.', { package: isPackageInit }) {
+    const project_dir = absToCwd(pdir);
 
-    await ensureDir(projectDir);
+    await ensureDir(project_dir);
 
-    const pkgPath = path.join(projectDir, PACKAGE_JSON_FILE_NAME);
+    const type = await kapType(pdir)
+    if (type === 'project' && !isPackageInit) return warn("Kap project already initialised!");
+    else if (type === 'package') return warn("Kap package already initialised!");
 
-    try {
-        if (Object.hasOwn(await readJSON(pkgPath) || {}, "rules")) return warn("Kap package already initialised!");
-    } catch (err) {
-        fatal(`in ${pkgPath} ${err}`)
-    }
-
-    if (await exist(pkgPath) && !isPackageInit) return warn("Kap project already initialised!");
-
-    const { packageName, version } = await inquirer.prompt([
+    const input = await inquirer.prompt([
         {
-            name: "packageName",
+            name: "name",
             message: "Package Name:",
-            default: path.basename(projectDir)
+            default: path.basename(project_dir)
         },
         {
             name: "version",
@@ -35,19 +28,12 @@ export async function init(pdir, options = {}) {
         },
     ]);
 
-    const pkg = await readJSON(pkgPath) || {
-        name: packageName,
-        version
-    };
-
     if (isPackageInit) {
-        if (!Array.isArray(pkg?.rules)) pkg.rules = []
-
-        info("Kap package install rules mapping");
+        blue("Set instructions for package to make it installable");
         while (true) {
-            const { from, to, strategy, repeat } = await inquirer.prompt([
+            const { match, to, onConflict, repeat } = await inquirer.prompt([
                 {
-                    name: "from",
+                    name: "match",
                     message: "Match pattern:",
                     default: "src/**"
                 },
@@ -57,7 +43,7 @@ export async function init(pdir, options = {}) {
                     default: "." //relative to cwd when installing
                 },
                 {
-                    name: "strategy",
+                    name: "onConflict",
                     message: "Merge Conflict Handle Strategy:",
                     type: "rawlist",
                     choices: ["overwrite", "error", "skip", "rename", "backup"],
@@ -67,22 +53,17 @@ export async function init(pdir, options = {}) {
                     name: "repeat",
                     type: "confirm",
                     message: "Add another rule:",
-                    default: true
+                    default: false
                 },
             ]);
 
-            let patterns = from.split(',').map(p => p.trim());
-            
-            const rule = { match: patterns, to, onConflict: strategy };
-            pkg.rules.push(rule)
+            let patterns = match.split(',').map(p => p.trim());
+
+            deepMerge(input, { rules: { match: patterns, to, onConflict } });
             if (!repeat) break;
         }
-
-        updateJSON(pkgPath, pkg)
-
     }
 
-    await writeJSON(pkgPath, pkg);
-
-    success(`Initialized project at: ${projectDir}`);
+    await updatePackageJSON(input, pdir);
+    success(`Initialized project at: ${project_dir}`);
 }
