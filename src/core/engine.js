@@ -36,8 +36,6 @@ export async function planCopyOperations({ rules, root = process.cwd(), pkg = {}
             dot: true,
             absolute: true,
         });
-        console.log(files);
-        
 
         if (files.length === 0) {
             warn(`No files matched pattern: ${rule.match}`);
