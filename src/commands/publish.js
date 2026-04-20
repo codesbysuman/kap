@@ -1,72 +1,33 @@
-import {
-    LOCAL_PACKAGE_REGISTRY,
-    LOCAL_PACKAGE_REGISTRY_ENTRY,
-    PACKAGE_JSON_FILE_NAME
-} from "../utils/constants.js";
+import { copy, ensureDir } from "../utils/fs.js";
+import { error, fatal, success } from "../utils/log.js";
+import { readPackageJSON } from "../utils/package-json.js";
+import { absToCwd } from "../utils/paths.js";
+import { build_package_dest_in_registry, safeReadRegistryJSON, updateRegistryJSON } from "../utils/registry-json.js";
 
-import { copy, ensureDir, exist, readJSON } from "../utils/fs.js";
-import { writeJSON } from "../utils/json.js";
-import { fatal, success, warn } from "../utils/log.js";
-import { toAbsolutePath } from "../utils/paths.js";
-import path from "path";
-
-export async function publish(tdir, options) {
-    const targetPackageDir = toAbsolutePath(tdir);
-    const { local: isLocal } = options;
-
-    const pkgPath = path.join(targetPackageDir, PACKAGE_JSON_FILE_NAME);
-    const pkg = await readJSON(pkgPath);
-
-    if (!pkg) fatal("kap.package.json not found. Try running kap init");
+export async function publish(tdir = '.', { local: isLocal }) {
+    const { name, version } = await readPackageJSON(tdir);
+    const registry_json = await safeReadRegistryJSON();
 
     if (isLocal) {
-        // Ensure registry folder exists
-        if (!(await exist(LOCAL_PACKAGE_REGISTRY))) {
-            await ensureDir(LOCAL_PACKAGE_REGISTRY);
-        }
+        registry_json[name] = registry_json?.[name] || { versions: []};
+        const kap_package = registry_json[name];
 
-        // Ensure registry file exists
-        let registry;
+        kap_package.versions = kap_package?.versions || [];
+        if (kap_package.versions.includes(version)) {
+            fatal(`[version exist] package ${name}@${version} not published`);
+        }
+        kap_package.versions.push(version);
         try {
-            registry = await readJSON(LOCAL_PACKAGE_REGISTRY_ENTRY);
-        } catch (e) {
-            fatal(e)
-        }
-
-        if (!registry) {
-            warn(`${LOCAL_PACKAGE_REGISTRY_ENTRY} not found. Creating it...`);
-            registry = {};
-            await writeJSON(LOCAL_PACKAGE_REGISTRY_ENTRY, registry);
-        }
-
-        const existing = registry[pkg.name];
-
-        if (existing) {
-            if (!Array.isArray(existing.versions)) {
-                existing.versions = [];
-            }
-
-            // FIX: use pkg.version (not pkg.versions)
-            if (existing.versions.includes(pkg.version)) {
-                fatal("Version already exists in the local registry.");
-            }
-
-            existing.versions.push(pkg.version);
-        } else {
-            registry[pkg.name] = {
-                versions: [pkg.version],
-            };
-        }
-
-        await writeJSON(LOCAL_PACKAGE_REGISTRY_ENTRY, registry);
-        const dest = path.join(LOCAL_PACKAGE_REGISTRY, pkg.name, pkg.version);
-
-        try {
+            const dest = build_package_dest_in_registry({ name, version })
             await ensureDir(dest);
-            await copy(targetPackageDir, dest);
-            success("Package published successfully!")
+            await copy(absToCwd(tdir), dest);
+
+            await updateRegistryJSON(registry_json);
+            
+            success(`package ${name}@${version} published`);
         } catch (e) {
-            fatal("Package published faild!")
+            console.log(e);
+            error(`[${e}] package ${name}@${version} not published`);
         }
     }
 }

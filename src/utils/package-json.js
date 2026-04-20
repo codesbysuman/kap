@@ -1,13 +1,18 @@
 import { deepMerge } from './deep-merge.js';
+import { readJSON } from './fs.js';
 import { fatal } from './log.js';
-import { package_json_path } from './paths.js';
+import { package_json_path, relFromCwd } from './paths.js';
 import { readFile, writeFile } from 'fs/promises';
 
 export async function readPackageJSON(relative_to) {
-    return JSON.parse(await readFile(package_json_path(relative_to), 'utf-8'));
+    try{
+        return await readJSON(package_json_path(relative_to));
+    }catch(e){
+        if(e.code === 'ENOENT') fatal('kap.package.json not found. Try kap init')
+    }
 }
 
-export async function updatePackageJSON(newData = {}, relative_to) {
+export async function safeUpdatePackageJSON(newData = {}, relative_to) {
     let oldData;
 
     try {
@@ -18,6 +23,17 @@ export async function updatePackageJSON(newData = {}, relative_to) {
     }
 
     try {
+        const package_json = deepMerge(newData, oldData);
+        await writeFile(package_json_path(relative_to), JSON.stringify(package_json, null, 2));
+        return package_json;
+    } catch (e) {
+        fatal(e)
+    }
+}
+
+export async function updatePackageJSON(newData = {}, relative_to) {
+    try {
+        const oldData = await readPackageJSON(relative_to);
         const package_json = deepMerge(newData, oldData);
         await writeFile(package_json_path(relative_to), JSON.stringify(package_json, null, 2));
         return package_json;

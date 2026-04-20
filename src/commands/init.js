@@ -2,7 +2,7 @@ import path from "path";
 import inquirer from "inquirer";
 import { ensureDir } from "../utils/fs.js";
 import { blue, success, warn } from "../utils/log.js";
-import { kapType, updatePackageJSON } from "../utils/package-json.js";
+import { kapType, safeUpdatePackageJSON } from "../utils/package-json.js";
 import { absToCwd } from "../utils/paths.js";
 import { deepMerge } from "../utils/deep-merge.js";
 
@@ -68,6 +68,6 @@ export async function init(pdir = '.', { package: isPackageInit }) {
         }
     }
 
-    await updatePackageJSON(input, pdir);
+    await safeUpdatePackageJSON(input, pdir);
     success(`Initialized project at: ${project_dir}`);
 }
