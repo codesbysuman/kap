@@ -3,7 +3,6 @@ import path from "path";
 
 export const registry_json_path = path.resolve(homedir(), '.kap/local-packages/kap.registry.json')
 export const registry_path = path.resolve(homedir(), '.kap/local-packages');
-
 export function package_json_path(relative_to = '.'){
     return path.join(process.cwd(),relative_to, 'kap.package.json');
 }

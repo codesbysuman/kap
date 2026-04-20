@@ -1,8 +1,8 @@
 import path from "path";
 import inquirer from "inquirer";
 import { ensureDir } from "../utils/fs.js";
-import { blue, forceExit, success, warn } from "../utils/log.js";
-import { kapType, safeUpdatePackageJSON } from "../utils/package-json.js";
+import { blue, fatal, forceExit, success, warn } from "../utils/log.js";
+import { kapType, readPackageJSON, safeUpdatePackageJSON } from "../utils/package-json.js";
 import { absToCwd } from "../utils/paths.js";
 import { deepMerge } from "../utils/deep-merge.js";
 
@@ -13,7 +13,7 @@ export async function init(pdir = '.', { package: isPackageInit }) {
 
     const type = await kapType(pdir);
 
-    let input
+    let input;
     if (!type) {
         try {
             input = await inquirer.prompt([
@@ -34,11 +34,19 @@ export async function init(pdir = '.', { package: isPackageInit }) {
 
     }
     else if (type === 'project' && !isPackageInit) return warn("[project detected] already initialised");
+    else if( type === 'project' && isPackageInit){
+        try {
+            input = await readPackageJSON(pdir);
+        } catch (e) {
+            fatal(`[kap.package.json not found]`)
+        }
+    }
     else if (type === 'package') return warn("[package detected] already initialised");
-
+ 
 
     if (isPackageInit) {
         blue("Set instructions for package to make it installable");
+        input.rules = [];
         while (true) {
             try {
                 const { match, to, onConflict, repeat } = await inquirer.prompt([
@@ -69,11 +77,12 @@ export async function init(pdir = '.', { package: isPackageInit }) {
 
                 let patterns = match.split(',').map(p => p.trim());
 
-                deepMerge(input, { rules: { match: patterns, to, onConflict } });
-                if (!repeat) break;
+                input.rules.push({ match: patterns, to, onConflict });
+                if (!repeat) break
             } catch (e) {
-               forceExit(e)
+                forceExit(e)
             }
+
         }
     }
 

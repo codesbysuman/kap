@@ -1,10 +1,14 @@
+import path from 'path'
+
+import { PACKAGE_JSON_FILE_NAME } from './constants.js';
 import { deepMerge } from './deep-merge.js';
 import { readJSON } from './fs.js';
 import { fatal } from './log.js';
 import { package_json_path, relFromCwd } from './paths.js';
-import { readFile, writeFile } from 'fs/promises';
+import {  writeFile } from 'fs/promises';
 
-export async function readPackageJSON(relative_to) {
+export async function readPackageJSON(relative_to, overwrite) {
+    if (overwrite) return readJSON(path.join(relative_to, PACKAGE_JSON_FILE_NAME));
     return await readJSON(package_json_path(relative_to));
 }
 

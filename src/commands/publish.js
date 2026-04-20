@@ -1,8 +1,10 @@
+import inquirer from "inquirer";
 import { copy, ensureDir } from "../utils/fs.js";
-import { fatal, success, warn } from "../utils/log.js";
-import { readPackageJSON } from "../utils/package-json.js";
+import { fatal, forceExit, success, warn } from "../utils/log.js";
+import { kapType, readPackageJSON } from "../utils/package-json.js";
 import { absToCwd } from "../utils/paths.js";
 import { build_package_dest_in_registry, safeReadRegistryJSON, updateRegistryJSON } from "../utils/registry-json.js";
+import semver from "semver";
 
 export async function publish(tdir = '.', { local: isLocal }) {
     let package_json;
@@ -12,6 +14,8 @@ export async function publish(tdir = '.', { local: isLocal }) {
         if (e.code === 'ENOENT') fatal(`[kap.package.json not found] package not published. Try kap init`);
     }
     const { name, version } = package_json;
+    const type = await kapType(tdir);
+    if (type !== 'package') fatal(`[package not detected] package ${name}@${version} not published. Try kap init --package`)
     const registry_json = await safeReadRegistryJSON();
 
     if (isLocal) {
@@ -24,6 +28,23 @@ export async function publish(tdir = '.', { local: isLocal }) {
         }
         kap_package.versions.push(version);
         try {
+
+            let { version_tags } = await inquirer.prompt([{
+                name: 'version_tags',
+                type: 'input',
+                message: 'Enter version tag(s)',
+                default: 'alpha, beta'
+            }]);
+
+            version_tags = version_tags.split(',').map(t => t.trim())
+
+            if (Array.isArray(version_tags)) {
+                version_tags.forEach(t => {
+                    if(!semver.valid(t)) kap_package[t] = version;
+                    else warn(`[tag is semver] ${t} is skipped`)
+                })
+            }
+
             const dest = build_package_dest_in_registry({ name, version })
             await ensureDir(dest);
             await copy(absToCwd(tdir), dest);
@@ -33,6 +54,7 @@ export async function publish(tdir = '.', { local: isLocal }) {
             success(`package ${name}@${version} published`);
         } catch (e) {
             fatal(`[${e}] package ${name}@${version} not published`);
+            forceExit(e);
         }
     } else {
         warn(`[no global registry] package ${name}@${version} not published. Use --local or -l`);

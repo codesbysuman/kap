@@ -1,48 +1,36 @@
-import semver from "semver";
 import { fatal, success, warn } from "../utils/log.js";
-import { readJSON } from "../utils/fs.js";
-import { LOCAL_PACKAGE_REGISTRY, LOCAL_PACKAGE_REGISTRY_ENTRY, PACKAGE_JSON_FILE_NAME } from "../utils/constants.js";
 import { runKapCopyEngine } from "../core/engine.js";
-import path from 'path';
-import { updateJSON, writeJSON } from "../utils/json.js";
+import { build_package_dest_in_registry, findCompatibleVersion, safeReadRegistryJSON } from "../utils/registry-json.js";
+import { readPackageJSON, updatePackageJSON } from "../utils/package-json.js";
 
-export async function install(pkg, option) {
-    const { local, dryRun } = option;
+export async function install(pkg, { local, dryRun }) {
+    if (!local) return warn(`[no global registry] package ${pkg} not installed`);
+    let [name, version] = pkg.split("@");
+    version = version || 'latest';
     
-    if (!pkg || !local) return warn('global registry not implemented yet');
-    const [name, version] = pkg.split("@");
-    let comaptibleVersion;
+    const registry_json = await safeReadRegistryJSON();
+    let comaptibleVersion = await findCompatibleVersion({ name, version });
 
     try {
-        const registry = await readJSON(LOCAL_PACKAGE_REGISTRY_ENTRY);
-        if (!Object.hasOwn(registry, name)) throw new Error(`Package ${pkg} not found in local registry`)
-        const versions = registry[name].versions;
+        if (!registry_json?.[name]) throw new Error(`Package ${pkg} not found in local registry`)
 
-        for (let i = 0; i < versions.length; i++) {
-            let res = semver.satisfies(versions[i], version);
-            if (res) {
-                comaptibleVersion = versions[i];
-                break;
-            }
-        }
+        if (!comaptibleVersion) throw new Error(`[version not found] package ${name}@${version} not installed`);
 
-        if (!comaptibleVersion) throw new Error(`No compatible version found in local registry for ${pkg}`);
+        const source_package_path = build_package_dest_in_registry({ name, version: comaptibleVersion });
+        
+        
+        const source_package_json = await readPackageJSON(source_package_path, true);
+        const { rules } = source_package_json;
 
-        const sourceDir = path.join(LOCAL_PACKAGE_REGISTRY, name, comaptibleVersion);
-        const sourcePkgJson = await readJSON(path.join(sourceDir, PACKAGE_JSON_FILE_NAME));
+        if(!rules) throw new Error(`[invalid package] package ${name}@${version} not installed`);
 
-        if(!sourcePkgJson.rules) throw new Error("Package missing rules!");
-
-        runKapCopyEngine({ rules: sourcePkgJson.rules, root: sourceDir, dryRun, pkg: {name, version} });
+        runKapCopyEngine({ rules, root: source_package_path, dryRun, pkg: {name, version: comaptibleVersion} });
         if(dryRun) return;
-        const pkgJson = await readJSON(path.join(process.cwd(), PACKAGE_JSON_FILE_NAME));
-        if(!Object.hasOwn(pkgJson, "installed")) pkgJson.installed = {};
-        pkgJson.installed = {
-            ...pkgJson.installed,
-            [name]: comaptibleVersion
-        }
-
-        await writeJSON(path.join(process.cwd(), PACKAGE_JSON_FILE_NAME), pkgJson);
+        await updatePackageJSON({
+            installed: {
+                [name]: comaptibleVersion
+            }
+        })
         success(`Succesfully Intsalled ${pkg}!`)
     } catch (e) {
         fatal(e)
