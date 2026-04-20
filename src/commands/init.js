@@ -11,22 +11,26 @@ export async function init(pdir = '.', { package: isPackageInit }) {
 
     await ensureDir(project_dir);
 
-    const type = await kapType(pdir)
-    if (type === 'project' && !isPackageInit) return warn("Kap project already initialised!");
-    else if (type === 'package') return warn("Kap package already initialised!");
+    const type = await kapType(pdir);
 
-    const input = await inquirer.prompt([
-        {
-            name: "name",
-            message: "Package Name:",
-            default: path.basename(project_dir)
-        },
-        {
-            name: "version",
-            message: "Version:",
-            default: "1.0.0"
-        },
-    ]);
+    let input
+    if (!type) {
+        input = await inquirer.prompt([
+            {
+                name: "name",
+                message: "Package Name:",
+                default: path.basename(project_dir)
+            },
+            {
+                name: "version",
+                message: "Version:",
+                default: "1.0.0"
+            },
+        ]);
+    }
+    else if (type === 'project' && !isPackageInit) return warn("kap already initialised as [project]");
+    else if (type === 'package') return warn("kap already initialised as [package]");
+
 
     if (isPackageInit) {
         blue("Set instructions for package to make it installable");
