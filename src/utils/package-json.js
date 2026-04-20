@@ -1,6 +1,5 @@
-import { PACKAGE_JSON_FILE_NAME } from './constants.js';
 import { deepMerge } from './deep-merge.js';
-import { readJSON } from './fs.js';
+import { readJSON, safeUpdateJSON } from './fs.js';
 import { fatal } from './log.js';
 import { package_json_path } from './paths.js';
 import {  writeFile } from 'fs/promises';
@@ -10,22 +9,7 @@ export async function readPackageJSON(p) {
 }
 
 export async function safeUpdatePackageJSON(newData = {}, p) {
-    let oldData;
-
-    try {
-        oldData = await readPackageJSON(p);
-    } catch (e) {
-        oldData = await writeFile(package_json_path(p), JSON.stringify(newData, null, 2));
-        return oldData;
-    }
-
-    try {
-        const package_json = deepMerge(newData, oldData);
-        await writeFile(package_json_path(p), JSON.stringify(package_json, null, 2));
-        return package_json;
-    } catch (e) {
-        fatal(e)
-    }
+    return await safeUpdateJSON(newData, package_json_path(p))
 }
 
 export async function updatePackageJSON(newData = {}, p = '.') {

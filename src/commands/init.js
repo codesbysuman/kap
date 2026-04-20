@@ -1,6 +1,6 @@
 import path from "path";
 import inquirer from "inquirer";
-import { ensureDir } from "../utils/fs.js";
+import { ensureDir, exist } from "../utils/fs.js";
 import { blue, fatal, forceExit, success, warn } from "../utils/log.js";
 import { kapType, readPackageJSON, safeUpdatePackageJSON } from "../utils/package-json.js";
 import { absPath } from "../utils/paths.js";
@@ -8,7 +8,7 @@ import { absPath } from "../utils/paths.js";
 export async function init(pdir = '.', { package: isPackageInit }) {
     const project_dir = absPath(pdir);
 
-    await ensureDir(project_dir);
+    if(!await exist(project_dir)) await ensureDir(project_dir);
 
     const type = await kapType(pdir);
 

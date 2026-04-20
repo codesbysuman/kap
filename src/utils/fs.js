@@ -1,4 +1,5 @@
-import { error } from "./log.js";
+import { deepMerge } from "./deep-merge.js";
+import { error, fatal } from "./log.js";
 import { mkdir, access, readFile, cp, writeFile } from "fs/promises";
 export async function ensureDir(dir) {
     await mkdir(dir, { recursive: true })
@@ -24,6 +25,26 @@ export async function writeJSON(p, data, { force = false } = {}) {
         if (e instanceof SyntaxError) throw new Error(`Invalid JSON ${json}`)
     }
 }
+
+export async function safeUpdateJSON(newData = {}, p) {
+    let oldData;
+
+    try {
+        oldData = await readJSON(p);
+    } catch (e) {
+        oldData = await writeFile(p, JSON.stringify(newData, null, 2));
+        return oldData;
+    }
+
+    try {
+        const json = deepMerge(newData, oldData);
+        await writeFile(p, JSON.stringify(json, null, 2));
+        return json;
+    } catch (e) {
+        fatal(e)
+    }
+}
+
 
 export async function exist(path) {
     try {

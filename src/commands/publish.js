@@ -46,7 +46,7 @@ export async function publish(tdir = '.', { local: isLocal }) {
             }
 
             const dest = build_package_dest_in_registry({ name, version })
-            await ensureDir(dest);
+            if (!await exist(project_dir)) await ensureDir(dest);
             await copy(absPath(tdir), dest);
 
             await updateRegistryJSON(registry_json);

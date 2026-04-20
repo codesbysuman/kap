@@ -1,5 +1,5 @@
 import { writeFile } from "fs/promises";
-import { ensureDir, readJSON, writeJSON } from "./fs.js";
+import { ensureDir, exist, readJSON, writeJSON } from "./fs.js";
 import { registry_json_path, registry_path } from "./paths.js";
 import path from 'path';
 import { fatal } from "./log.js";
@@ -12,11 +12,11 @@ export async function readRegistryJSON() {
 
 export async function safeReadRegistryJSON() {
     try {
+        if (!await exist(registry_json_path)) await ensureRegistryJSON();
         const json = await readJSON(registry_json_path);
         return json;
-    } catch {
-        await ensureRegistryJSON();
-        await safeReadRegistryJSON();
+    } catch(e) {
+        fatal(e)
     }
 }
 

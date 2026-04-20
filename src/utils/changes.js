@@ -1,7 +1,5 @@
-import { CHANGES_FILE_NAME } from "./constants.js";
-import { readJSON } from "./fs.js";
-import { writeJSON } from "./json.js";
-import { fatal } from "./log.js";
+import { safeUpdateJSON } from "./fs.js";
+import { changes_json_path } from "./paths.js";
 
 /**
  * Structure:
@@ -21,39 +19,21 @@ export async function writeChanges({
     deleted
 }) {
     const key = `${pkg.name}@${pkg.version}`;
-
-    let json = {};
-
-    // Load existing file safely
-    try {
-        json = await readJSON(CHANGES_FILE_NAME);
-    } catch (e) {
-        // File might not exist → initialize fresh
-        
+    const obj = {};
+    obj[key] = {
+        added: [],
+        renamed: [],
+        deleted: []
     }
-
-    if(!json) json = {}
-
-    // Ensure package bucket exists
-    if (!json[key]) {
-        json[key] = {
-            added: [],
-            renamed: [],
-            deleted: []
-        };
-    }
-
-    const bucket = json[key];
+    const bucket = obj[key];
 
     // Push safely (only if value exists)
     if (added) bucket.added.push(added);
     if (renamed) bucket.renamed.push(renamed);
     if (deleted) bucket.deleted.push(deleted);
+    await safeUpdateChangesJSON(obj)
+}
 
-    // Write back
-    try {
-        await writeJSON(CHANGES_FILE_NAME, json);
-    } catch (e) {
-        fatal(e);
-    }
+export async function safeUpdateChangesJSON(newData = {}, p) {
+    return await safeUpdateJSON(newData, changes_json_path(p));
 }

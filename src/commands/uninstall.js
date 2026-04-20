@@ -1,8 +1,7 @@
 import { rename, unlink } from "fs/promises";
-import { CHANGES_FILE_NAME, LOCAL_PACKAGE_REGISTRY, PACKAGE_JSON_FILE_NAME } from "../utils/constants.js";
-import { readJSON } from "../utils/fs.js";
-import { writeJSON } from "../utils/json.js";
-import { error, fatal, info, success, warn } from "../utils/log.js";
+import { CHANGES_FILE_NAME, PACKAGE_JSON_FILE_NAME } from "../utils/constants.js";
+import { readJSON, writeJSON } from "../utils/fs.js";
+import { fatal, info, success, warn } from "../utils/log.js";
 import path from 'path';
 export async function uninstall(pkg) {
     warn('not implemented yet');
