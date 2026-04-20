@@ -5,11 +5,7 @@ import { package_json_path, relFromCwd } from './paths.js';
 import { readFile, writeFile } from 'fs/promises';
 
 export async function readPackageJSON(relative_to) {
-    try{
-        return await readJSON(package_json_path(relative_to));
-    }catch(e){
-        if(e.code === 'ENOENT') fatal('kap.package.json not found. Try kap init')
-    }
+    return await readJSON(package_json_path(relative_to));
 }
 
 export async function safeUpdatePackageJSON(newData = {}, relative_to) {
@@ -46,7 +42,7 @@ export async function updatePackageJSON(newData = {}, relative_to) {
 export async function kapType(relative_to) {
     try {
         let package_json = await readPackageJSON(relative_to);
-        if(Object.hasOwn(package_json || {}, 'rules')) return 'package';
+        if (Object.hasOwn(package_json || {}, 'rules')) return 'package';
         if (Object.hasOwn(package_json || {}, 'name')) return 'project';
     } catch {
         return null

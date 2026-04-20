@@ -51,7 +51,7 @@ export function error(msg) {
 export function fatal(msg, options = {}) {
     const { code = 1, debug = false, err = null } = options;
 
-    console.error(format('✖ ERROR', colors.red, msg));
+    console.error(format('✖', colors.red, msg));
 
     if (debug && err) {
         console.error(colors.gray, err.stack || err, colors.reset);

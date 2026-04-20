@@ -28,8 +28,8 @@ export async function init(pdir = '.', { package: isPackageInit }) {
             },
         ]);
     }
-    else if (type === 'project' && !isPackageInit) return warn("kap already initialised as [project]");
-    else if (type === 'package') return warn("kap already initialised as [package]");
+    else if (type === 'project' && !isPackageInit) return warn("[project detected] already initialised");
+    else if (type === 'package') return warn("[package detected] already initialised");
 
 
     if (isPackageInit) {

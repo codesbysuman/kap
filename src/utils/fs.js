@@ -6,27 +6,18 @@ export async function ensureDir(dir) {
 }
 
 export async function readJSON(p) {
-    try {
-        let data = await readFile(p, 'utf-8');
-        return JSON.parse(data);
-    } catch (e) {
-        if (e.code === 'ENOENT') {
-            const err = new Error(`${relFromCwd(p)}`);
-            err.code = e.code;
-            throw err;
-        }
-        if (e instanceof SyntaxError) throw new Error(`Invalid JSON in ${relFromCwd(p)}`);
-    }
+    let data = await readFile(p, 'utf-8');
+    return JSON.parse(data);
 }
 
-export async function writeJSON(p, data, { force = false} = {}) {
+export async function writeJSON(p, data, { force = false } = {}) {
     try {
-        if(await exist(p) && !force){
+        if (await exist(p) && !force) {
             const err = new Error('File already exists');
             err.code = 'EEXIST';
             throw err;
 
-        } 
+        }
         const json = JSON.stringify(data, null, 2);
         await writeFile(p, json);
     } catch (e) {
