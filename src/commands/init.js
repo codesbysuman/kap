@@ -1,7 +1,7 @@
 import path from "path";
 import inquirer from "inquirer";
 import { ensureDir } from "../utils/fs.js";
-import { blue, success, warn } from "../utils/log.js";
+import { blue, forceExit, success, warn } from "../utils/log.js";
 import { kapType, safeUpdatePackageJSON } from "../utils/package-json.js";
 import { absToCwd } from "../utils/paths.js";
 import { deepMerge } from "../utils/deep-merge.js";
@@ -15,18 +15,23 @@ export async function init(pdir = '.', { package: isPackageInit }) {
 
     let input
     if (!type) {
-        input = await inquirer.prompt([
-            {
-                name: "name",
-                message: "Package Name:",
-                default: path.basename(project_dir)
-            },
-            {
-                name: "version",
-                message: "Version:",
-                default: "1.0.0"
-            },
-        ]);
+        try {
+            input = await inquirer.prompt([
+                {
+                    name: "name",
+                    message: "Package Name:",
+                    default: path.basename(project_dir)
+                },
+                {
+                    name: "version",
+                    message: "Version:",
+                    default: "1.0.0"
+                },
+            ]);
+        } catch (e) {
+            forceExit(e)
+        }
+
     }
     else if (type === 'project' && !isPackageInit) return warn("[project detected] already initialised");
     else if (type === 'package') return warn("[package detected] already initialised");
@@ -35,36 +40,40 @@ export async function init(pdir = '.', { package: isPackageInit }) {
     if (isPackageInit) {
         blue("Set instructions for package to make it installable");
         while (true) {
-            const { match, to, onConflict, repeat } = await inquirer.prompt([
-                {
-                    name: "match",
-                    message: "Match pattern:",
-                    default: "src/**"
-                },
-                {
-                    name: "to",
-                    message: "Destination:",
-                    default: "." //relative to cwd when installing
-                },
-                {
-                    name: "onConflict",
-                    message: "Merge Conflict Handle Strategy:",
-                    type: "rawlist",
-                    choices: ["overwrite", "error", "skip", "rename", "backup"],
-                    default: "overwrite"
-                },
-                {
-                    name: "repeat",
-                    type: "confirm",
-                    message: "Add another rule:",
-                    default: false
-                },
-            ]);
+            try {
+                const { match, to, onConflict, repeat } = await inquirer.prompt([
+                    {
+                        name: "match",
+                        message: "Match pattern:",
+                        default: "src/**"
+                    },
+                    {
+                        name: "to",
+                        message: "Destination:",
+                        default: "." //relative to cwd when installing
+                    },
+                    {
+                        name: "onConflict",
+                        message: "Merge Conflict Handle Strategy:",
+                        type: "rawlist",
+                        choices: ["overwrite", "error", "skip", "rename", "backup"],
+                        default: "overwrite"
+                    },
+                    {
+                        name: "repeat",
+                        type: "confirm",
+                        message: "Add another rule:",
+                        default: false
+                    },
+                ]);
 
-            let patterns = match.split(',').map(p => p.trim());
+                let patterns = match.split(',').map(p => p.trim());
 
-            deepMerge(input, { rules: { match: patterns, to, onConflict } });
-            if (!repeat) break;
+                deepMerge(input, { rules: { match: patterns, to, onConflict } });
+                if (!repeat) break;
+            } catch (e) {
+               forceExit(e)
+            }
         }
     }
 

@@ -5,6 +5,7 @@ import { publish } from "./commands/publish.js";
 import { install } from "./commands/install.js";
 import { uninstall } from "./commands/uninstall.js";
 import { list } from "./commands/list.js";
+import { fatal, forceExit } from "./utils/log.js";
 
 const program = new Command();
 
@@ -22,3 +23,5 @@ program.command('uninstall [pkg]').action(uninstall)
 program.command('list').action(list)
 
 program.parse();
+
+process.on('SIGINT', forceExit)

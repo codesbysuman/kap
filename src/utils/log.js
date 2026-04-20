@@ -63,3 +63,10 @@ export function fatal(msg, options = {}) {
 export function pretty(msg){
     return JSON.stringify(msg, null, 2);
 }
+
+export function forceExit(e){
+    if (e.isTtyError || e.name === 'ExitPromptError') {
+        error(`[^C] kap process interrupted`)
+        process.exit(130);
+    }
+}
