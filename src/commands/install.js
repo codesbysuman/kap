@@ -4,14 +4,19 @@ import { build_package_dest_in_registry, findCompatibleVersion, safeReadRegistry
 import { readPackageJSON, updatePackageJSON } from "../utils/package-json.js";
 
 export async function install(pkg, { local, dryRun }) {
-    if (!local) return warn(`[no global registry] package ${pkg} not installed`);
     let [name, version] = pkg.split("@");
     version = version || 'latest';
-    
-    const registry_json = await safeReadRegistryJSON();
-    let comaptibleVersion = await findCompatibleVersion({ name, version });
+
+    if (!local) return warn(`[no global registry] package ${name}@${version} not installed. Try kap install ${name}@${version} --local`);
 
     try {
+        let comaptibleVersion = await findCompatibleVersion({ name, version });
+        const package_json = await readPackageJSON('.');
+        const installed = package_json?.installed;
+        if(installed){
+            if (installed?.[name] === comaptibleVersion) throw new Error(`[version exist] package ${name}@${version} not installed`);
+        }
+        const registry_json = await safeReadRegistryJSON();
         if (!registry_json?.[name]) throw new Error(`Package ${pkg} not found in local registry`)
 
         if (!comaptibleVersion) throw new Error(`[version not found] package ${name}@${version} not installed`);
