@@ -1,5 +1,5 @@
 import { writeFile } from "fs/promises";
-import { ensureDir, readJSON } from "./fs.js";
+import { ensureDir, readJSON, writeJSON } from "./fs.js";
 import { registry_json_path, registry_path } from "./paths.js";
 import path from 'path';
 import { fatal } from "./log.js";
@@ -22,7 +22,7 @@ export async function safeReadRegistryJSON() {
 
 async function ensureRegistryJSON() {
     await ensureDir(registry_path);
-    await writeFile(registry_json_path, {})
+    await writeJSON(registry_json_path, {})
 }
 
 export async function updateRegistryJSON(newData = {}) {
@@ -46,9 +46,6 @@ export async function findCompatibleVersion({ name, version }) {
         const versions = kap_package?.versions;
         if(!versions) return null;
 
-        console.log(version);
-        
-
         if(!semver.valid(version)) return kap_package?.[version] || null;
         else return semver.maxSatisfying(versions, version);
     } catch(e) {
@@ -57,5 +54,5 @@ export async function findCompatibleVersion({ name, version }) {
 }
 
 export function build_package_dest_in_registry({ name, version }) {
-    return path.join(registry_path, name, version);
+    return path.resolve(registry_path, name, version);
 }

@@ -3,11 +3,10 @@ import inquirer from "inquirer";
 import { ensureDir } from "../utils/fs.js";
 import { blue, fatal, forceExit, success, warn } from "../utils/log.js";
 import { kapType, readPackageJSON, safeUpdatePackageJSON } from "../utils/package-json.js";
-import { absToCwd } from "../utils/paths.js";
-import { deepMerge } from "../utils/deep-merge.js";
+import { absPath } from "../utils/paths.js";
 
 export async function init(pdir = '.', { package: isPackageInit }) {
-    const project_dir = absToCwd(pdir);
+    const project_dir = absPath(pdir);
 
     await ensureDir(project_dir);
 

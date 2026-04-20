@@ -2,7 +2,7 @@ import inquirer from "inquirer";
 import { copy, ensureDir } from "../utils/fs.js";
 import { fatal, forceExit, success, warn } from "../utils/log.js";
 import { kapType, readPackageJSON } from "../utils/package-json.js";
-import { absToCwd } from "../utils/paths.js";
+import { absPath } from "../utils/paths.js";
 import { build_package_dest_in_registry, safeReadRegistryJSON, updateRegistryJSON } from "../utils/registry-json.js";
 import semver from "semver";
 
@@ -47,7 +47,7 @@ export async function publish(tdir = '.', { local: isLocal }) {
 
             const dest = build_package_dest_in_registry({ name, version })
             await ensureDir(dest);
-            await copy(absToCwd(tdir), dest);
+            await copy(absPath(tdir), dest);
 
             await updateRegistryJSON(registry_json);
 

@@ -19,20 +19,21 @@ export async function install(pkg, { local, dryRun }) {
         const source_package_path = build_package_dest_in_registry({ name, version: comaptibleVersion });
         
         
-        const source_package_json = await readPackageJSON(source_package_path, true);
+        const source_package_json = await readPackageJSON(source_package_path);
         const { rules } = source_package_json;
 
         if(!rules) throw new Error(`[invalid package] package ${name}@${version} not installed`);
 
-        runKapCopyEngine({ rules, root: source_package_path, dryRun, pkg: {name, version: comaptibleVersion} });
+        await runKapCopyEngine({ rules, root: source_package_path, dryRun, pkg: {name, version: comaptibleVersion} });
         if(dryRun) return;
         await updatePackageJSON({
             installed: {
                 [name]: comaptibleVersion
             }
         })
-        success(`Succesfully Intsalled ${pkg}!`)
+        success(`package ${name}@${version} installed`)
     } catch (e) {
         fatal(e)
+        
     }
 }
