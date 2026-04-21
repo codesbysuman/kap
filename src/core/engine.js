@@ -23,6 +23,16 @@ import { writeChanges } from '../utils/changes.js';
  */
 
 /**
+ * rules =[
+ * {
+ * match: [patterns...],
+ * to: pathString,
+ * onConflict: one of 'overwrite', 'skip', 'backup', 'error'
+ * }
+ * ]
+ */
+
+/**
  * Plan copy operations (PURE: no filesystem writes)
  */
 export async function planCopyOperations({ rules, root = process.cwd(), pkg = {} }) {

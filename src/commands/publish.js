@@ -1,5 +1,5 @@
 import inquirer from "inquirer";
-import { copy, ensureDir } from "../utils/fs.js";
+import { copy, ensureDir, exist } from "../utils/fs.js";
 import { fatal, forceExit, success, warn } from "../utils/log.js";
 import { kapType, readPackageJSON } from "../utils/package-json.js";
 import { absPath } from "../utils/paths.js";
@@ -46,7 +46,7 @@ export async function publish(tdir = '.', { local: isLocal }) {
             }
 
             const dest = build_package_dest_in_registry({ name, version })
-            if (!await exist(project_dir)) await ensureDir(dest);
+            if (!await exist(dest)) await ensureDir(dest);
             await copy(absPath(tdir), dest);
 
             await updateRegistryJSON(registry_json);
