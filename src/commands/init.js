@@ -51,7 +51,7 @@ export async function init(pdir = '.', { package: isPackageInit }) {
                 const { match, to, onConflict, repeat } = await inquirer.prompt([
                     {
                         name: "match",
-                        message: "Match pattern:",
+                        message: "Globe pattern:",
                         default: "src/**"
                     },
                     {
@@ -61,9 +61,9 @@ export async function init(pdir = '.', { package: isPackageInit }) {
                     },
                     {
                         name: "onConflict",
-                        message: "Merge Conflict Handle Strategy:",
+                        message: "On merge conflict:",
                         type: "rawlist",
-                        choices: ["overwrite", "error", "skip", "rename", "backup"],
+                        choices: ["overwrite", "error", "skip", "backup"],
                         default: "overwrite"
                     },
                     {
