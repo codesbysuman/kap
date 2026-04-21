@@ -20,6 +20,7 @@ program.command('install [pkg]').action(install)
         .option('--local, -l')
         .option('--dry-run, -d')
 program.command('uninstall [pkg]').action(uninstall)
+        .option('--dry-run, -d')
 program.command('list').action(list)
 
 program.parse();

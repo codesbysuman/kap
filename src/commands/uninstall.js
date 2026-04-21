@@ -1,46 +1,102 @@
-import { rename, unlink } from "fs/promises";
-import { CHANGES_FILE_NAME, PACKAGE_JSON_FILE_NAME } from "../utils/constants.js";
-import { readJSON, writeJSON } from "../utils/fs.js";
+// lib/commands/uninstall.js
+import { unlink, rename, rm } from "fs/promises";
 import { fatal, info, success, warn } from "../utils/log.js";
-import path from 'path';
+import { readJSON, exist, safeUpdateJSON } from "../utils/fs.js";
+import { readPackageJSON, updatePackageJSON } from "../utils/package-json.js";
 import { findCompatibleVersion } from "../utils/registry-json.js";
-export async function uninstall(pkg) {
-    warn('not implemented yet');
-    let dryRun;
-
-    if (!pkg) return warn('global registry not implemented yet');
+import { changes_json_path, package_json_path } from "../utils/paths.js";
+/**
+ * Uninstalls a package by reverting recorded changes.
+ * @param {string} pkg - The package name or name@version
+ * @param {Object} options - Command options (e.g., dryRun)
+ */
+export async function uninstall(pkg, { dryRun = false } = {}) {
     let [name, version] = pkg.split("@");
-    version = await findCompatibleVersion(version || 'latest');
-
 
     try {
-        const pkgJson = await readJSON(path.join(process.cwd(), PACKAGE_JSON_FILE_NAME))
-        if (!pkgJson) fatal(`[${PACKAGE_JSON_FILE_NAME} not found] package ${name}@${version} not uninstalled. Try kap init`);
-        if (!pkgJson.installed) return info(`[none installed] package ${name}@${version} not uninstalled`);
-
-        if (!pkgJson.installed[name]) return info(`[not installed] package ${name}@${version} not uninstalled`);
-        const changes = await readJSON(CHANGES_FILE_NAME);
-        if (!changes) return fatal(`[${CHANGES_FILE_NAME} not found] package ${name}@${version} not uninstalled`);
-        if (!changes?.[`${name}@${version}`]) return fatal(`[instruction not found] package ${name}@${version} not uninstalled`);
-
-        const instruction = changes[pkg];
-        if (Array.isArray(instruction.added)){
-            
-           for(const file of instruction.added){
-            await unlink(file)
-           }
+        // 1. Validate Project State (Standard check from install.js)
+        if (!await exist(package_json_path())) {
+            throw new Error(`[kap.package.json not found] Cannot uninstall. Try "kap init"`);
         }
-        //instruction.deleted.forEach(async f => await rm(f));
-        if(Array.isArray(instruction.renamed)) await instruction.renamed.forEach(async obj => await rename(obj.new, obj.old));
 
-        if (!Object.hasOwn(pkgJson, "installed")) pkgJson.installed = {};
-        delete pkgJson.installed[name]
-        await writeJSON(path.join(process.cwd(), PACKAGE_JSON_FILE_NAME), pkgJson);
-        delete changes[pkg];
-        await writeJSON(CHANGES_FILE_NAME, changes)
-        success(`package ${name}@${version} uninstalled`)
+        const package_json = await readPackageJSON();
+        const installed = package_json?.installed;
+
+        // 2. Resolve the actual installed version
+        // If the user didn't provide a version, we look at what's currently installed.
+        const activeVersion = installed?.[name];
+
+        if (!activeVersion) {
+            return warn(`[not installed] Package "${name}" is not in your installed list.`);
+        }
+
+        // Verify version compatibility if the user explicitly provided a version string
+        const compatibleVersion = await findCompatibleVersion({
+            name,
+            version: version || activeVersion
+        });
+
+        if (version && compatibleVersion !== activeVersion) {
+            throw new Error(`[version mismatch] You asked to uninstall ${name}@${version}, but version ${activeVersion} is currently installed.`);
+        }
+
+        // 3. Load the Changes Manifest
+        const allChanges = await readJSON(changes_json_path()) || {};
+        const changeKey = `${name}@${compatibleVersion}`;
+        const instruction = allChanges[changeKey];
+
+        if (!instruction) {
+            throw new Error(`[no logs] No installation records found for ${changeKey}. Manual cleanup required.`);
+        }
+
+        // 4. Handle Dry Run
+        if (dryRun) {
+            info(`🧪 DRY RUN – Reverting ${changeKey}:`);
+            instruction.added?.forEach(f => info(`   - Delete: ${f}`));
+            instruction.renamed?.forEach(r => info(`   - Restore: ${r.old}`));
+            if (instruction.added?.length) info(`Total delete: ${instruction.added?.length}`)
+            if (instruction.renamed?.length) info(`Total restore: ${instruction.renamed?.length}`)
+            return;
+        }
+
+        // 5. Execution Phase (Reverting the Engine's work)
+
+        // Revert Backups (Renamed files)
+        if (Array.isArray(instruction.renamed)) {
+            for (const entry of instruction.renamed) {
+                if (await exist(entry.new)) {
+                    await rename(entry.new, entry.old);
+                    info(`Reverted: ${entry.old}`);
+                }
+            }
+        }
+
+        // Delete Added Files
+        if (Array.isArray(instruction.added)) {
+            for (const file of instruction.added) {
+                if (await exist(file)) {
+                    await unlink(file);
+                }
+            }
+        }
+
+        // 6. Update State (using the same updatePackageJSON utility)
+        const newInstalledList = { ...installed };
+        delete newInstalledList[name];
+
+        await updatePackageJSON({
+            installed: newInstalledList
+        });
+
+        // Clean up the changes file
+        delete allChanges[changeKey];
+        await safeUpdateJSON(allChanges, changes_json_path(),);
+
+        success(`Package ${changeKey} uninstalled successfully.`);
+
     } catch (e) {
-        fatal(e)
+        console.log(e);
+        
+        fatal(e.message || e);
     }
-
 }

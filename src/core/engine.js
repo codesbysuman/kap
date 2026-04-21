@@ -38,7 +38,7 @@ export async function planCopyOperations({ rules, root = process.cwd(), pkg = {}
         });
 
         if (files.length === 0) {
-            warn(`No files matched pattern: ${rule.match}`);
+            warn(`[no match] No files matched pattern: ${rule.match}`);
             continue;
         }
 
@@ -46,7 +46,7 @@ export async function planCopyOperations({ rules, root = process.cwd(), pkg = {}
         const destIsFile = path.extname(rule.to) !== '' && !rule.to.endsWith(path.sep);
         if (files.length > 1 && destIsFile) {
             throw new Error(
-                `Rule "${rule.match}" → "${rule.to}": Multiple files matched but destination is a single file.`
+                `[invalid operation] Rule "${rule.match}" → "${rule.to}": Multiple files matched but destination is a single file.`
             );
         }
 
@@ -143,7 +143,7 @@ async function executeOperation(op, pkg) {
     }
 
     if (action === 'error') {
-        throw new Error(`Conflict: ${dest} already exists and onConflict is set to 'error'`);
+        throw new Error(`[conflict error] ${dest} already exists and onConflict is set to 'error'`);
     }
 
     // Ensure directory exists
