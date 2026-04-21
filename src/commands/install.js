@@ -1,5 +1,5 @@
 import { fatal, success, warn } from "../utils/log.js";
-import { runKapCopyEngine } from "../core/engine.js";
+import { planCopyOperations, runKapCopyEngine } from "../core/engine.js";
 import { build_package_dest_in_registry, findCompatibleVersion, safeReadRegistryJSON } from "../utils/registry-json.js";
 import { readPackageJSON, updatePackageJSON } from "../utils/package-json.js";
 import { exist } from "../utils/fs.js";
@@ -32,7 +32,8 @@ export async function install(pkg, { local, dryRun }) {
 
         if(!rules) throw new Error(`[invalid package] package ${name}@${version} not installed`);
 
-        await runKapCopyEngine({ rules, root: source_package_path, dryRun, pkg: {name, version: comaptibleVersion} });
+        const plan = await planCopyOperations({ rules, root: source_package_path, pkg: {name, version: comaptibleVersion}});
+        await runKapCopyEngine({ plan, dryRun, pkg: { name, version: comaptibleVersion }})
         if(dryRun) return;
         await updatePackageJSON({
             installed: {
