@@ -3,9 +3,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import fg from 'fast-glob';
 import { blue, green, info, success, warn } from '../utils/log.js';
-import { LOCAL_PACKAGE_REGISTRY } from '../utils/constants.js';
 import { writeChanges } from '../utils/changes.js';
-import { registry_path } from '../utils/paths.js';
 import { build_package_dest_in_registry } from '../utils/registry-json.js';
 
 /**

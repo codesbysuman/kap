@@ -1,4 +1,4 @@
-import { safeMergeJSON } from "./fs.js";
+import { readJSON, safeMergeJSON } from "./fs.js";
 import { changes_json_path } from "./paths.js";
 
 /**
@@ -31,9 +31,13 @@ export async function writeChanges({
     if (added) bucket.added.push(added);
     if (renamed) bucket.renamed.push(renamed);
     if (deleted) bucket.deleted.push(deleted);
-    await safeUpdateChangesJSON(obj)
+    await safeMergeChangesJSON(obj)
 }
 
-export async function safeUpdateChangesJSON(newData = {}, p) {
+export async function safeMergeChangesJSON(newData = {}, p) {
     return await safeMergeJSON(newData, changes_json_path(p));
+}
+
+export async function readChangesJSON(cwd = process.cwd()) {
+    return await readJSON(changes_json_path(cwd));
 }

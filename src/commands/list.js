@@ -1,16 +1,16 @@
-import { PACKAGE_JSON_FILE_NAME } from "../utils/constants.js";
-import { readJSON } from "../utils/fs.js";
-import path from "path";
-import { fatal, info, success, blue, green } from "../utils/log.js";
+import { fatal, blue, green } from "../utils/log.js";
+import { readPackageJSON } from "../utils/package-json.js";
+import { absPath } from "../utils/paths.js";
 
-export async function list(pkg){
-   try{
-    const pkgJson = await readJSON(path.join(process.cwd(), PACKAGE_JSON_FILE_NAME));
-    if (!pkgJson) fatal(`${PACKAGE_JSON_FILE_NAME} not found. Try kap init`);
-    if(!pkgJson.installed) return info('No packages installed yet.');
-    green('Installed packages list')
-    blue(Object.entries(pkgJson.installed).map(p=> p.join('@')).join('\n'));
-   }catch(e){
-    fatal(e)
+export async function list(cwd = process.cwd()) {
+    cwd = absPath(cwd);
+   try {
+      const package_json = await readPackageJSON(cwd);
+      if (!package_json.installed) return blue('[empty] No packages installed yet.');
+      green('Installed packages list')
+      blue(Object.entries(package_json.installed).map(p => p.join('@')).join('\n'));
+   } catch (e) {
+      if (e.code === 'ENOENT') fatal(`[missing kap.package.json] not listed packages. Try "kap init ${cwd} --package" first`);
+      fatal(e.message);
    }
 }

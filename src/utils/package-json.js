@@ -4,7 +4,7 @@ import { fatal } from './log.js';
 import { package_json_path } from './paths.js';
 import { writeFile } from 'fs/promises';
 
-export async function packageJSONExist(cwd = process.cwd) {
+export async function packageJSONExist(cwd = process.cwd()) {
     try {
         return await exist(package_json_path(cwd))
     } catch (e) {

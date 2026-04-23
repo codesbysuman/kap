@@ -1,7 +1,6 @@
-import inquirer from "inquirer";
 import { absPath, package_json_path } from "../utils/paths.js";
-import { safeKapType, readPackageJSON, updatePackageJSON } from "../utils/package-json.js";
-import { fatal, forceExit } from "../utils/log.js";
+import { safeKapType, readPackageJSON } from "../utils/package-json.js";
+import { fatal } from "../utils/log.js";
 import { ask, askRule } from "../utils/prompt.js";
 import { writeJSON } from "../utils/fs.js";
 
@@ -11,8 +10,6 @@ export async function edit(cwd = process.cwd()) {
     try {
         const type = await safeKapType(cwd);
         if (!type) throw new Error(`[invalid project] not edited. Try "kap init" first`);
-
-
 
         const package_json = await readPackageJSON(cwd);
 
@@ -81,21 +78,13 @@ export async function edit(cwd = process.cwd()) {
 
                 }
             }
-
-
-            await writeJSON(package_json_path(), package_json, { force: true })
+            await writeJSON(package_json_path(cwd), package_json, { force: true })
         }
-
     } catch (e) {
-        fatal(e)
+        fatal(e.message);
     }
 
-
-
-
 }
-
-
 
 function formatObj(obj) {
     return Object.entries(obj).map(pair => pair.join(': ')).join(', ')

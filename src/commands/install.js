@@ -1,9 +1,7 @@
 import { fatal, success, warn } from "../utils/log.js";
 import { planCopyOperations, runKapCopyEngine } from "../core/engine.js";
 import { build_package_dest_in_registry, findCompatibleVersion, safeReadRegistryJSON } from "../utils/registry-json.js";
-import { readPackageJSON, updatePackageJSON } from "../utils/package-json.js";
-import { exist } from "../utils/fs.js";
-import { package_json_path } from "../utils/paths.js";
+import { packageJSONExist, readPackageJSON, updatePackageJSON } from "../utils/package-json.js";
 
 export async function install(pkg, { local, dryRun }) {
     let [name, version] = pkg.split("@");
@@ -13,7 +11,8 @@ export async function install(pkg, { local, dryRun }) {
 
     try {
         let comaptibleVersion = await findCompatibleVersion({ name, version });
-        if (!await exist(package_json_path())) throw new Error(`[kap.package.json not found] package ${name}@${version} not installed. Try kap init`)
+        
+        if (!await packageJSONExist()) throw new Error(`[missing kap.package.json] package ${name}@${version} not installed. Try "kap init" first`)
         const package_json = await readPackageJSON();
         const installed = package_json?.installed;
         if(installed){
@@ -25,7 +24,6 @@ export async function install(pkg, { local, dryRun }) {
         if (!comaptibleVersion) throw new Error(`[version not found] package ${name}@${version} not installed`);
 
         const source_package_path = build_package_dest_in_registry({ name, version: comaptibleVersion });
-        
         
         const source_package_json = await readPackageJSON(source_package_path);
         const { rules } = source_package_json;
@@ -42,7 +40,7 @@ export async function install(pkg, { local, dryRun }) {
         })
         success(`package ${name}@${version} installed`)
     } catch (e) {
-        fatal(e)
+        fatal(e.message);
         
     }
 }

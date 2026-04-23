@@ -1,10 +1,11 @@
 // lib/commands/uninstall.js
-import { unlink, rename, rm } from "fs/promises";
+import { unlink, rename } from "fs/promises";
 import { fatal, info, success, warn } from "../utils/log.js";
-import { readJSON, exist, safeMergeJSON, writeJSON } from "../utils/fs.js";
-import { readPackageJSON, updatePackageJSON } from "../utils/package-json.js";
+import { exist, writeJSON } from "../utils/fs.js";
+import { packageJSONExist, readPackageJSON } from "../utils/package-json.js";
 import { findCompatibleVersion } from "../utils/registry-json.js";
 import { changes_json_path, package_json_path } from "../utils/paths.js";
+import { readChangesJSON } from "../utils/changes.js";
 /**
  * Uninstalls a package by reverting recorded changes.
  * @param {string} pkg - The package name or name@version
@@ -15,8 +16,8 @@ export async function uninstall(pkg, { dryRun = false } = {}) {
 
     try {
         // 1. Validate Project State (Standard check from install.js)
-        if (!await exist(package_json_path())) {
-            throw new Error(`[kap.package.json not found] Cannot uninstall. Try "kap init"`);
+        if (!await packageJSONExist()) {
+            throw new Error(`[missing kap.package.json] Cannot uninstall. Try "kap init"`);
         }
 
         const package_json = await readPackageJSON();
@@ -41,7 +42,7 @@ export async function uninstall(pkg, { dryRun = false } = {}) {
         }
 
         // 3. Load the Changes Manifest
-        const allChanges = await readJSON(changes_json_path()) || {};
+        const allChanges = await readChangesJSON() || {};
         const changeKey = `${name}@${compatibleVersion}`;
         const instruction = allChanges[changeKey];
 
@@ -90,10 +91,7 @@ export async function uninstall(pkg, { dryRun = false } = {}) {
         delete allChanges[changeKey];
         await writeJSON(changes_json_path(), allChanges, { force: true });
         success(`Package ${changeKey} uninstalled successfully.`);
-
     } catch (e) {
-        console.log(e);
-
         fatal(e.message || e);
     }
 }
