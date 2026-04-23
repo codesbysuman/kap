@@ -12,10 +12,11 @@ export async function safeUpdatePackageJSON(newData = {}, p) {
     return await safeUpdateJSON(newData, package_json_path(p))
 }
 
-export async function updatePackageJSON(newData = {}, p = '.') {
+export async function updatePackageJSON(newData = {}, p =  process.cwd()) {
     try {
         const oldData = await readPackageJSON(p);
-        const package_json = deepMerge(newData, oldData);
+        const package_json = deepMerge(oldData, newData);
+        
         await writeFile(package_json_path(p), JSON.stringify(package_json, null, 2));
         return package_json;
     } catch (e) {

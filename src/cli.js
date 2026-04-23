@@ -6,6 +6,7 @@ import { install } from "./commands/install.js";
 import { uninstall } from "./commands/uninstall.js";
 import { list } from "./commands/list.js";
 import { fatal, forceExit } from "./utils/log.js";
+import { edit } from "./commands/edit.js";
 
 const program = new Command();
 
@@ -21,6 +22,7 @@ program.command('install [pkg]').action(install)
         .option('--dry-run, -d')
 program.command('uninstall [pkg]').action(uninstall)
         .option('--dry-run, -d')
+program.command('edit [cwd]').action(edit)
 program.command('list').action(list)
 
 program.parse();
