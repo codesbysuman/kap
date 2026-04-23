@@ -1,7 +1,7 @@
 import inquirer from "inquirer";
 import { copy, ensureDir, exist } from "../utils/fs.js";
 import { fatal, forceExit, success, warn } from "../utils/log.js";
-import { kapType, readPackageJSON } from "../utils/package-json.js";
+import { safeKapType, readPackageJSON } from "../utils/package-json.js";
 import { absPath } from "../utils/paths.js";
 import { build_package_dest_in_registry, safeReadRegistryJSON, updateRegistryJSON } from "../utils/registry-json.js";
 import semver from "semver";
@@ -14,7 +14,7 @@ export async function publish(tdir = '.', { local: isLocal }) {
         if (e.code === 'ENOENT') fatal(`[kap.package.json not found] package not published. Try kap init`);
     }
     const { name, version } = package_json;
-    const type = await kapType(tdir);
+    const type = await safeKapType(tdir);
     if (type !== 'package') fatal(`[package not detected] package ${name}@${version} not published. Try kap init --package`)
     const registry_json = await safeReadRegistryJSON();
 
@@ -40,7 +40,7 @@ export async function publish(tdir = '.', { local: isLocal }) {
 
             if (Array.isArray(version_tags)) {
                 version_tags.forEach(t => {
-                    if(!semver.valid(t)) kap_package[t] = version;
+                    if (!semver.valid(t)) kap_package[t] = version;
                     else warn(`[tag is semver] ${t} is skipped`)
                 })
             }

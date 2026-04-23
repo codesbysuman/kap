@@ -1,90 +1,51 @@
-import path from "path";
-import inquirer from "inquirer";
-import { ensureDir, exist } from "../utils/fs.js";
-import { blue, fatal, forceExit, success, warn } from "../utils/log.js";
-import { kapType, readPackageJSON, safeUpdatePackageJSON } from "../utils/package-json.js";
-import { absPath } from "../utils/paths.js";
+import { basename, ensureDir, safeIsFile } from "../utils/fs.js";
+import { blue, fatal, success, warn } from "../utils/log.js";
+import { safeKapType, safeMergePackageJSON } from "../utils/package-json.js";
+import { absPath as toAbsPath } from "../utils/paths.js";
+import { ask, askRule } from "../utils/prompt.js";
 
-export async function init(pdir = '.', { package: isPackageInit }) {
-    const project_dir = absPath(pdir);
+export async function init(cwd = process.cwd(), { package: isPackageInit }) {
+    cwd = toAbsPath(cwd);
+    const type = await safeKapType(cwd); //never throws
+    if (await safeIsFile(cwd)) fatal(`[expected dir] ${cwd} is a file. Didn't initialised. Use valid path.`);
 
-    if(!await exist(project_dir)) await ensureDir(project_dir);
-
-    const type = await kapType(pdir);
-
-    let input;
-    if (!type) {
-        try {
-            input = await inquirer.prompt([
-                {
-                    name: "name",
-                    message: "Package Name:",
-                    default: path.basename(project_dir)
-                },
-                {
-                    name: "version",
-                    message: "Version:",
-                    default: "1.0.0"
-                },
-            ]);
-        } catch (e) {
-            forceExit(e)
-        }
-
+    try {
+        await ensureDir(cwd);
+    } catch (e) {
+        fatal(e.message)
     }
+
+
+    let input = {};
+    if (!type) input = await ask([
+        {
+            name: "name",
+            message: "Package Name:",
+            default: basename(cwd)
+        },
+        {
+            name: "version",
+            message: "Version:",
+            default: "1.0.0"
+        },
+    ]);
+
     else if (type === 'project' && !isPackageInit) return warn("[project detected] already initialised");
-    else if( type === 'project' && isPackageInit){
-        try {
-            input = await readPackageJSON(pdir);
-        } catch (e) {
-            fatal(`[kap.package.json not found]`)
-        }
-    }
     else if (type === 'package') return warn("[package detected] already initialised");
- 
+
 
     if (isPackageInit) {
         blue("Set instructions for package to make it installable");
         input.rules = [];
         while (true) {
-            try {
-                const { match, to, onConflict, repeat } = await inquirer.prompt([
-                    {
-                        name: "match",
-                        message: "Globe pattern:",
-                        default: "src/**"
-                    },
-                    {
-                        name: "to",
-                        message: "Destination:",
-                        default: "." //relative to cwd when installing
-                    },
-                    {
-                        name: "onConflict",
-                        message: "On merge conflict:",
-                        type: "rawlist",
-                        choices: ["overwrite", "error", "skip", "backup"],
-                        default: "overwrite"
-                    },
-                    {
-                        name: "repeat",
-                        type: "confirm",
-                        message: "Add another rule:",
-                        default: false
-                    },
-                ]);
+            const { match, to, onConflict, repeat } = await askRule({}, { confirm: 'Add another rule?:'});
+            let patterns = match.split(',').map(p => p.trim());
 
-                let patterns = match.split(',').map(p => p.trim());
-
-                input.rules.push({ match: patterns, to, onConflict });
-                if (!repeat) break
-            } catch (e) {
-                forceExit(e)
-            }
-
+            input.rules.push({ match: patterns, to, onConflict });
+            if (!repeat) break
         }
     }
 
-    await safeUpdatePackageJSON(input, pdir);
-    success(`Initialized project at: ${project_dir}`);
+    await safeMergePackageJSON(input, cwd);
+    success(`Initialized project at: ${cwd}`);
 }

@@ -7,6 +7,7 @@ import { uninstall } from "./commands/uninstall.js";
 import { list } from "./commands/list.js";
 import { fatal, forceExit } from "./utils/log.js";
 import { edit } from "./commands/edit.js";
+import { show } from "./commands/show.js";
 
 const program = new Command();
 
@@ -24,7 +25,7 @@ program.command('uninstall [pkg]').action(uninstall)
         .option('--dry-run, -d')
 program.command('edit [cwd]').action(edit)
 program.command('list').action(list)
-
+program.command('preview [cwd]').action(show)
 program.parse();
 
 process.on('SIGINT', forceExit)

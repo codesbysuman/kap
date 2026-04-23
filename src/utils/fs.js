@@ -1,6 +1,8 @@
 import { deepMerge } from "./deep-merge.js";
 import { error, fatal } from "./log.js";
-import { mkdir, access, readFile, cp, writeFile } from "fs/promises";
+import { mkdir, access, readFile, cp, writeFile, stat } from "fs/promises";
+import path from 'path';
+
 export async function ensureDir(dir) {
     await mkdir(dir, { recursive: true })
 }
@@ -26,7 +28,7 @@ export async function writeJSON(p, data, { force = false } = {}) {
     }
 }
 
-export async function safeUpdateJSON(newData = {}, p) {
+export async function safeMergeJSON(newData = {}, p) {
     let oldData;
 
     try {
@@ -61,4 +63,16 @@ export async function copy(source, dest) {
     } catch (e) {
         error(e)
     }
+}
+
+export async function safeIsFile(_path) {
+    try {
+        return (await stat(_path)).isFile();
+    } catch (e) {
+        return null;
+    }
+}
+
+export async function basename(_path) {
+    return path.basename(_path);
 }

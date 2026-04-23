@@ -1,7 +1,7 @@
 // lib/commands/uninstall.js
 import { unlink, rename, rm } from "fs/promises";
 import { fatal, info, success, warn } from "../utils/log.js";
-import { readJSON, exist, safeUpdateJSON, writeJSON } from "../utils/fs.js";
+import { readJSON, exist, safeMergeJSON, writeJSON } from "../utils/fs.js";
 import { readPackageJSON, updatePackageJSON } from "../utils/package-json.js";
 import { findCompatibleVersion } from "../utils/registry-json.js";
 import { changes_json_path, package_json_path } from "../utils/paths.js";
@@ -84,7 +84,7 @@ export async function uninstall(pkg, { dryRun = false } = {}) {
         // 6. Update State (using the same updatePackageJSON utility)
         const newInstalledList = { ...installed };
         delete newInstalledList[name];
-        await writeJSON(package_json_path(), {...package_json, installed: newInstalledList}, {force: true})
+        await writeJSON(package_json_path(), { ...package_json, installed: newInstalledList }, { force: true })
 
         // Clean up the changes file
         delete allChanges[changeKey];

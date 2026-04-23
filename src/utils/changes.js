@@ -1,4 +1,4 @@
-import { safeUpdateJSON } from "./fs.js";
+import { safeMergeJSON } from "./fs.js";
 import { changes_json_path } from "./paths.js";
 
 /**
@@ -35,5 +35,5 @@ export async function writeChanges({
 }
 
 export async function safeUpdateChangesJSON(newData = {}, p) {
-    return await safeUpdateJSON(newData, changes_json_path(p));
+    return await safeMergeJSON(newData, changes_json_path(p));
 }
