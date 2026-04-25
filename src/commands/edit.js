@@ -65,7 +65,7 @@ export async function edit(cwd = process.cwd()) {
                         }
                         break;
                     case 'delete':
-                        let options = package_json.rules.map(formatObj);
+                        let options = package_json.rules.map(r => formatObj(r));
                         const ans = await ask([{
                             name: 'list',
                             type: 'checkbox',
@@ -73,7 +73,13 @@ export async function edit(cwd = process.cwd()) {
                             choices: !options.length ? ['No rules to delete'] : options
                         }])
 
-                        package_json.rules = package_json.rules.filter(r => isPresentInArray(ans.list, formatObj(r)));
+                        let new_rules = [];
+
+                        for(const rule of package_json.rules){
+                            if(!ans.list.includes(formatObj(rule))) new_rules.push(rule);
+                        }
+
+                        package_json.rules = new_rules;
                         break;
 
                 }

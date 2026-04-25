@@ -8,6 +8,7 @@ import { list } from "./commands/list.js";
 import { forceExit } from "./utils/log.js";
 import { edit } from "./commands/edit.js";
 import { show } from "./commands/show.js";
+import { doc } from "./commands/doc.js";
 
 const program = new Command();
 
@@ -39,6 +40,9 @@ program.command('list [cwd]')
 
 program.command('preview [cwd]')
         .action(show);
+
+program.command('doc [cwd]')
+        .action(doc);
 
 program.parse();
 process.on('SIGINT', forceExit)
