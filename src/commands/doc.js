@@ -1,8 +1,7 @@
 import { readChangesJSON } from "../utils/changes.js";
-import { readJSON } from "../utils/fs.js";
 import { warn } from "../utils/log.js";
 import { readPackageJSON } from "../utils/package-json.js";
-import { absPath, changes_json_path } from "../utils/paths.js";
+import { absPath } from "../utils/paths.js";
 
 export async function doc(cwd = process.cwd()) {
     cwd = absPath(cwd);
